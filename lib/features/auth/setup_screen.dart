@@ -1,5 +1,5 @@
 import 'package:finbiz/core/widgets/finbiz_logo.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SetupScreen extends StatelessWidget {
   const SetupScreen({super.key});
@@ -9,10 +9,10 @@ class SetupScreen extends StatelessWidget {
     return Scaffold(
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(24),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: const Column(
+            constraints: BoxConstraints(maxWidth: 520),
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 FinBizLogo(),

@@ -239,26 +239,26 @@ class _SettingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
+      child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-      ),
-      child: ListTile(
-        leading: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: AppTheme.primaryBlue.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
+        child: ListTile(
+          leading: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: AppTheme.primaryBlue.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: AppTheme.primaryBlue),
           ),
-          child: Icon(icon, color: AppTheme.primaryBlue),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(subtitle, style: const TextStyle(color: Colors.black54)),
+          trailing: onTap == null
+              ? null
+              : const Icon(Icons.chevron_right_rounded),
+          onTap: onTap,
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(subtitle, style: const TextStyle(color: Colors.black54)),
-        trailing: onTap == null
-            ? null
-            : const Icon(Icons.chevron_right_rounded),
-        onTap: onTap,
       ),
     );
   }
