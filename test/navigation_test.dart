@@ -21,7 +21,7 @@ void main() {
       phone: '08123456789',
     );
 
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -30,11 +30,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Transaksi'), findsOneWidget);
     expect(find.text('Kategori UMKM'), findsOneWidget);
+    expect(find.text('Produk & Stok'), findsOneWidget);
+    expect(find.text('Laporan'), findsOneWidget);
+    expect(find.text('Pengaturan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Buka menu dashboard'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Menu cepat'), findsOneWidget);
+    expect(find.text('Kategori'), findsOneWidget);
+    expect(find.text('Hutang/Piutang'), findsOneWidget);
+    expect(find.text('Produk & stok'), findsOneWidget);
+    expect(find.text('Operasional'), findsOneWidget);
+    expect(find.text('Pemasukan'), findsNWidgets(2));
+    expect(find.text('Pengeluaran'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Tutup menu'));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Kategori UMKM'));
     await tester.pumpAndSettle();
 
     expect(find.text('Kategori khusus'), findsOneWidget);
     expect(find.text('navigation@example.com'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

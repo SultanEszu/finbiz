@@ -96,23 +96,10 @@ class HomeShell extends ConsumerWidget {
       ),
       bottomNavigationBar: isWide
           ? null
-          : NavigationBar(
+          : _MobileNavigationBar(
               selectedIndex: selectedIndex,
               onDestinationSelected: (index) =>
                   context.go(_destinations[index].path),
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              backgroundColor: Colors.white,
-              indicatorColor: AppTheme.primaryBlue.withValues(alpha: 0.1),
-              surfaceTintColor: Colors.transparent,
-              destinations: _destinations
-                  .map(
-                    (item) => NavigationDestination(
-                      icon: Icon(item.icon),
-                      selectedIcon: Icon(item.icon),
-                      label: item.label,
-                    ),
-                  )
-                  .toList(),
             ),
     );
   }
@@ -135,5 +122,105 @@ class HomeShell extends ConsumerWidget {
       (item) => location.startsWith(item.path),
     );
     return index < 0 ? 0 : index;
+  }
+}
+
+class _MobileNavigationBar extends StatelessWidget {
+  const _MobileNavigationBar({
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: AppTheme.border)),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            for (var index = 0; index < HomeShell._destinations.length; index++)
+              Expanded(
+                child: _MobileNavigationDestination(
+                  destination: HomeShell._destinations[index],
+                  selected: index == selectedIndex,
+                  onTap: () => onDestinationSelected(index),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileNavigationDestination extends StatelessWidget {
+  const _MobileNavigationDestination({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ({String path, String label, IconData icon}) destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final foregroundColor = selected
+        ? AppTheme.primaryBlue
+        : AppTheme.textSecondary;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: destination.label,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 64,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 48,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppTheme.primaryBlue.withValues(alpha: 0.1)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(destination.icon, size: 20, color: foregroundColor),
+              ),
+              const SizedBox(height: 3),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Text(
+                  destination.label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: foregroundColor,
+                    fontSize: 9.5,
+                    height: 1.1,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

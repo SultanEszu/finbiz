@@ -38,7 +38,15 @@ class DashboardScreen extends ConsumerWidget {
         );
 
     return Scaffold(
+      drawer: const _DashboardDrawer(),
       appBar: AppBar(
+        leading: Builder(
+          builder: (context) => IconButton(
+            tooltip: 'Buka menu dashboard',
+            onPressed: () => Scaffold.of(context).openDrawer(),
+            icon: const Icon(Icons.menu_rounded),
+          ),
+        ),
         title: const FinBizLogo(size: 20),
         actions: [
           IconButton(
@@ -63,6 +71,133 @@ class DashboardScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _DashboardDrawer extends StatelessWidget {
+  const _DashboardDrawer();
+
+  @override
+  Widget build(BuildContext context) {
+    return Drawer(
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+              child: Row(
+                children: [
+                  const FinBizLogo(size: 24),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Tutup menu',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 20, 24, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Menu cepat',
+                  style: TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                children: [
+                  _DashboardDrawerItem(
+                    icon: Icons.category_outlined,
+                    label: 'Kategori',
+                    onTap: () => _openDashboardRoute(context, '/categories'),
+                  ),
+                  _DashboardDrawerItem(
+                    icon: Icons.receipt_long_outlined,
+                    label: 'Hutang/Piutang',
+                    onTap: () => _openDashboardRoute(context, '/debts'),
+                  ),
+                  _DashboardDrawerItem(
+                    icon: Icons.inventory_2_outlined,
+                    label: 'Produk & stok',
+                    onTap: () => _openDashboardRoute(context, '/products'),
+                  ),
+                  _DashboardDrawerItem(
+                    icon: Icons.point_of_sale_outlined,
+                    label: 'Operasional',
+                    onTap: () =>
+                        _openDashboardRoute(context, '/business-activity'),
+                  ),
+                  const Divider(indent: 20, endIndent: 20, height: 20),
+                  _DashboardDrawerItem(
+                    icon: Icons.add_rounded,
+                    label: 'Pemasukan',
+                    onTap: () =>
+                        _openAddTransaction(context, TransactionType.income),
+                  ),
+                  _DashboardDrawerItem(
+                    icon: Icons.remove_rounded,
+                    label: 'Pengeluaran',
+                    onTap: () =>
+                        _openAddTransaction(context, TransactionType.expense),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardDrawerItem extends StatelessWidget {
+  const _DashboardDrawerItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon, color: AppTheme.primaryBlue),
+      title: Text(label),
+      onTap: onTap,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      horizontalTitleGap: 16,
+    );
+  }
+}
+
+void _openDashboardRoute(BuildContext context, String route) {
+  Navigator.of(context).pop();
+  context.push(route);
+}
+
+void _openAddTransaction(BuildContext context, TransactionType type) {
+  Navigator.of(context).pop();
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => AddTransactionSheet(initialType: type),
+  );
 }
 
 class _DashboardContent extends StatefulWidget {
@@ -213,68 +348,6 @@ class _DashboardContentState extends State<_DashboardContent> {
           ),
           const SizedBox(height: 16),
           BalanceCard(balance: widget.state.totalBalance),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push('/categories'),
-                  icon: const Icon(Icons.category_outlined),
-                  label: const Text('Kategori'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push('/debts'),
-                  icon: const Icon(Icons.receipt_long_outlined),
-                  label: const Text('Hutang/Piutang'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push('/products'),
-                  icon: const Icon(Icons.inventory_2_outlined),
-                  label: const Text('Produk & stok'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push('/business-activity'),
-                  icon: const Icon(Icons.point_of_sale_outlined),
-                  label: const Text('Operasional'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () =>
-                      _openAddTransaction(context, TransactionType.income),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Pemasukan'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () =>
-                      _openAddTransaction(context, TransactionType.expense),
-                  icon: const Icon(Icons.remove_rounded),
-                  label: const Text('Pengeluaran'),
-                ),
-              ),
-            ],
-          ),
           const SizedBox(height: 16),
           _ChartCard(
             transactions: periodTransactions,
@@ -362,16 +435,6 @@ class _DashboardContentState extends State<_DashboardContent> {
         .fold<double>(0, (total, item) => total + item.amount);
   }
 
-  void _openAddTransaction(BuildContext context, TransactionType type) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => AddTransactionSheet(initialType: type),
-    );
-  }
 }
 
 class _InventoryDashboardCard extends StatelessWidget {
