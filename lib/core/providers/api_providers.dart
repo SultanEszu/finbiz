@@ -8,7 +8,7 @@ import '../../data/models/app_user.dart';
 
 final apiClientProvider = Provider<ApiClient>((ref) => ApiClient.instance);
 
-final authServiceProvider = Provider<AuthService>(
+final authServiceProvider = Provider<AuthRepository>(
   (ref) => AuthService(ref.watch(apiClientProvider)),
 );
 
@@ -23,14 +23,7 @@ final authStateProvider = StreamProvider<AppUser?>((ref) {
 
 final currentProfileProvider = FutureProvider<UserProfile?>((ref) async {
   final user = ref.watch(authStateProvider).value;
-  if (user == null) {
-    return const UserProfile(
-      id: 'local-user',
-      email: 'pengguna@finbiz.local',
-      fullName: 'Pengguna FinBiz',
-      role: UserRole.creator,
-    );
-  }
+  if (user == null) return null;
   final service = ref.watch(authServiceProvider);
   return service.getProfile();
 });

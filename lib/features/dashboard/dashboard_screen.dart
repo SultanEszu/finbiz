@@ -120,6 +120,7 @@ class _DashboardContentState extends State<_DashboardContent> {
     final budgetSpent = widget.state.transactions
         .where(
           (item) =>
+              item.isCashTransaction &&
               item.type == TransactionType.expense &&
               budgets.any((budget) {
                 final date = DateTime(
@@ -236,6 +237,26 @@ class _DashboardContentState extends State<_DashboardContent> {
           Row(
             children: [
               Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => context.push('/products'),
+                  icon: const Icon(Icons.inventory_2_outlined),
+                  label: const Text('Produk & stok'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => context.push('/business-activity'),
+                  icon: const Icon(Icons.point_of_sale_outlined),
+                  label: const Text('Operasional'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
                 child: FilledButton.icon(
                   onPressed: () =>
                       _openAddTransaction(context, TransactionType.income),
@@ -267,6 +288,8 @@ class _DashboardContentState extends State<_DashboardContent> {
             onManage: () => context.go('/budgets'),
           ),
           const SizedBox(height: 16),
+          _InventoryDashboardCard(state: widget.state),
+          const SizedBox(height: 16),
           _NotificationsCard(notifications: widget.state.notifications),
           const SizedBox(height: 16),
           _CategoryBreakdownCard(summary: categorySummary.take(4).toList()),
@@ -278,21 +301,39 @@ class _DashboardContentState extends State<_DashboardContent> {
           Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+            ),
             child: Row(
               children: [
-                const Icon(Icons.trending_up_rounded, color: AppTheme.primaryBlue),
+                const Icon(
+                  Icons.trending_up_rounded,
+                  color: AppTheme.primaryBlue,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: const [
-                      Text('Laba Bersih', style: TextStyle(fontWeight: FontWeight.w700)),
-                      Text('Pemasukan dikurangi pengeluaran periode ini.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                      Text(
+                        'Laba Bersih',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        'Pemasukan dikurangi pengeluaran periode ini.',
+                        style: TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                Text(_currency(income - expense), style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(
+                  _currency(widget.state.netProfitFor(periodTransactions)),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
               ],
             ),
           ),
@@ -317,7 +358,7 @@ class _DashboardContentState extends State<_DashboardContent> {
 
   double _sum(List<FinanceTransaction> transactions, TransactionType type) {
     return transactions
-        .where((item) => item.type == type)
+        .where((item) => item.isCashTransaction && item.type == type)
         .fold<double>(0, (total, item) => total + item.amount);
   }
 
@@ -331,6 +372,113 @@ class _DashboardContentState extends State<_DashboardContent> {
       builder: (_) => AddTransactionSheet(initialType: type),
     );
   }
+}
+
+class _InventoryDashboardCard extends StatelessWidget {
+  const _InventoryDashboardCard({required this.state});
+
+  final FinanceState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final bestSeller = state.bestSellingProduct;
+    return _SectionCard(
+      title: 'Produk & persediaan',
+      trailing: TextButton(
+        onPressed: () => context.push('/products'),
+        child: const Text('Lihat semua'),
+      ),
+      child: state.products.isEmpty
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'Belum ada produk. Aktifkan manajemen stok dari Profil usaha untuk mulai mencatat persediaan.',
+                style: TextStyle(color: AppTheme.textSecondary, height: 1.4),
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 22,
+                  runSpacing: 12,
+                  children: [
+                    _InventoryMetric(
+                      label: 'Produk',
+                      value: '${state.products.length}',
+                    ),
+                    _InventoryMetric(
+                      label: 'Nilai persediaan',
+                      value: _currency(state.inventoryValue),
+                    ),
+                    _InventoryMetric(
+                      label: 'Stok menipis',
+                      value: '${state.lowStockProductCount}',
+                      color: state.lowStockProductCount == 0
+                          ? AppTheme.success
+                          : AppTheme.warning,
+                    ),
+                    _InventoryMetric(
+                      label: 'Stok habis',
+                      value: '${state.outOfStockProductCount}',
+                      color: state.outOfStockProductCount == 0
+                          ? AppTheme.success
+                          : AppTheme.error,
+                    ),
+                  ],
+                ),
+                if (bestSeller != null) ...[
+                  const Divider(height: 24),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.emoji_events_outlined,
+                        color: AppTheme.warning,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Produk terlaris: ${bestSeller.name}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+class _InventoryMetric extends StatelessWidget {
+  const _InventoryMetric({
+    required this.label,
+    required this.value,
+    this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+      ),
+      Text(
+        value,
+        style: TextStyle(
+          color: color ?? AppTheme.textPrimary,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ],
+  );
 }
 
 class _ChartCard extends StatelessWidget {
@@ -440,7 +588,10 @@ class _ChartCard extends StatelessWidget {
                       final label = rodIndex == 0 ? 'Pemasukan' : 'Pengeluaran';
                       return BarTooltipItem(
                         '$label\n${_currency(rod.toY)}',
-                        const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                        const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
                       );
                     },
                   ),
@@ -808,10 +959,19 @@ class BalanceCard extends StatelessWidget {
                 ),
                 if (balance < 0) ...[
                   const SizedBox(height: 6),
-                  const Text('Peringatan: saldo kas negatif', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  const Text(
+                    'Peringatan: saldo kas negatif',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 6),
-                const Text('Uang tunai yang tersedia setelah seluruh transaksi.', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                const Text(
+                  'Uang tunai yang tersedia setelah seluruh transaksi.',
+                  style: TextStyle(color: Colors.white70, fontSize: 12),
+                ),
               ],
             ),
           ),

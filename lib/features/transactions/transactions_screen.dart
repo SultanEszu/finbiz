@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
+import 'package:go_router/go_router.dart';
 
 class TransactionsScreen extends ConsumerWidget {
   const TransactionsScreen({super.key});
@@ -13,7 +14,21 @@ class TransactionsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final transactionsAsync = ref.watch(financeRepositoryProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Transaksi')),
+      appBar: AppBar(
+        title: const Text('Transaksi'),
+        actions: [
+          IconButton(
+            tooltip: 'Produk & stok',
+            onPressed: () => context.push('/products'),
+            icon: const Icon(Icons.inventory_2_outlined),
+          ),
+          IconButton(
+            tooltip: 'Catat aktivitas usaha',
+            onPressed: () => context.push('/business-activity'),
+            icon: const Icon(Icons.point_of_sale_outlined),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => showModalBottomSheet<void>(
           context: context,
@@ -117,6 +132,23 @@ class TransactionsScreen extends ConsumerWidget {
                                     fontSize: 12,
                                   ),
                                 ),
+                                if (transaction.quantity != null)
+                                  Text(
+                                    '${_activityLabel(transaction.activityType)} · ${transaction.quantity} ${transaction.unit ?? ''}'
+                                    '${transaction.paymentMethod == null ? '' : ' · ${transaction.paymentMethod}'}',
+                                    style: const TextStyle(
+                                      color: Colors.black54,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                if (transaction.transactionNumber != null)
+                                  Text(
+                                    transaction.transactionNumber!,
+                                    style: const TextStyle(
+                                      color: Colors.black45,
+                                      fontSize: 11,
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -147,22 +179,26 @@ class TransactionsScreen extends ConsumerWidget {
                               ),
                             ],
                           ),
-                          PopupMenuButton<String>(
-                            onSelected: (action) {
-                              if (action == 'edit') {
-                                _showEditor(context, transaction);
-                              } else {
-                                _confirmDelete(context, ref, transaction);
-                              }
-                            },
-                            itemBuilder: (context) => const [
-                              PopupMenuItem(value: 'edit', child: Text('Ubah')),
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: Text('Hapus'),
-                              ),
-                            ],
-                          ),
+                          if (transaction.activityType == null)
+                            PopupMenuButton<String>(
+                              onSelected: (action) {
+                                if (action == 'edit') {
+                                  _showEditor(context, transaction);
+                                } else {
+                                  _confirmDelete(context, ref, transaction);
+                                }
+                              },
+                              itemBuilder: (context) => const [
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Text('Ubah'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('Hapus'),
+                                ),
+                              ],
+                            ),
                         ],
                       ),
                     );
@@ -219,6 +255,16 @@ class TransactionsScreen extends ConsumerWidget {
     }
   }
 }
+
+String _activityLabel(String? type) => switch (type) {
+  'sale' => 'Penjualan',
+  'purchase' => 'Pembelian stok',
+  'service_income' => 'Pendapatan jasa',
+  'expense' => 'Pengeluaran',
+  'sales_return' => 'Retur penjualan',
+  'purchase_return' => 'Retur pembelian',
+  _ => 'Aktivitas',
+};
 
 class AddTransactionSheet extends ConsumerStatefulWidget {
   const AddTransactionSheet({

@@ -115,6 +115,15 @@ class FinanceTransaction {
     required this.date,
     required this.type,
     required this.description,
+    this.transactionNumber,
+    this.activityType,
+    this.quantity,
+    this.unit,
+    this.unitPrice,
+    this.paymentMethod,
+    this.productId,
+    this.hpp = 0,
+    this.isCashTransaction = true,
   });
 
   final String id;
@@ -124,6 +133,15 @@ class FinanceTransaction {
   final DateTime date;
   final TransactionType type;
   final String description;
+  final String? transactionNumber;
+  final String? activityType;
+  final double? quantity;
+  final String? unit;
+  final double? unitPrice;
+  final String? paymentMethod;
+  final String? productId;
+  final double hpp;
+  final bool isCashTransaction;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -133,6 +151,15 @@ class FinanceTransaction {
     'date': date.toIso8601String(),
     'type': type.name,
     'description': description,
+    'transactionNumber': transactionNumber,
+    'activityType': activityType,
+    'quantity': quantity,
+    'unit': unit,
+    'unitPrice': unitPrice,
+    'paymentMethod': paymentMethod,
+    'productId': productId,
+    'hpp': hpp,
+    'isCashTransaction': isCashTransaction,
   };
 
   factory FinanceTransaction.fromJson(Map<String, dynamic> json) {
@@ -144,6 +171,15 @@ class FinanceTransaction {
       date: DateTime.parse(json['date'] as String),
       type: transactionTypeFromString(json['type'] as String),
       description: json['description'] as String? ?? '',
+      transactionNumber: json['transactionNumber'] as String?,
+      activityType: json['activityType'] as String?,
+      quantity: (json['quantity'] as num?)?.toDouble(),
+      unit: json['unit'] as String?,
+      unitPrice: (json['unitPrice'] as num?)?.toDouble(),
+      paymentMethod: json['paymentMethod'] as String?,
+      productId: json['productId'] as String?,
+      hpp: (json['hpp'] as num? ?? 0).toDouble(),
+      isCashTransaction: json['isCashTransaction'] as bool? ?? true,
     );
   }
 }

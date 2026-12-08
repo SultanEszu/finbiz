@@ -13,7 +13,10 @@ import 'package:finbiz/features/home/home_shell.dart';
 import 'package:finbiz/features/reports/reports_screen.dart';
 import 'package:finbiz/features/savings/savings_screen.dart';
 import 'package:finbiz/features/settings/settings_screen.dart';
+import 'package:finbiz/features/settings/business_profile_screen.dart';
 import 'package:finbiz/features/transactions/transactions_screen.dart';
+import 'package:finbiz/features/transactions/business_activity_screen.dart';
+import 'package:finbiz/features/inventory/products_screen.dart';
 import 'package:finbiz/data/services/auth_service.dart';
 import 'package:finbiz/data/services/api_client.dart';
 import 'package:finbiz/core/theme/app_theme.dart';
@@ -22,8 +25,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:finbiz/data/models/app_user.dart';
-
-String _profileFailureReason(Object error) => 'database';
 
 class _AuthRouterRefresh extends ChangeNotifier {
   _AuthRouterRefresh(Stream<AppUser?> stream) {
@@ -42,38 +43,131 @@ class _AuthRouterRefresh extends ChangeNotifier {
 GoRouter createAppRouter() {
   final authRefresh = _AuthRouterRefresh(ApiClient.instance.authStateChanges);
   return GoRouter(
-    initialLocation: '/dashboard',
+    initialLocation: '/splash',
     refreshListenable: authRefresh,
     redirect: (context, state) {
-      final loggingIn = state.matchedLocation == '/login' ||
-          state.matchedLocation == '/register' ||
-          state.matchedLocation == '/forgot-password' ||
-          state.matchedLocation == '/setup';
-      if (loggingIn) return '/dashboard';
+      final location = state.matchedLocation;
+      if (location == '/splash') return null;
+
+      final isPublicRoute =
+          location == '/login' ||
+          location == '/register' ||
+          location == '/forgot-password' ||
+          location == '/reset-password' ||
+          location == '/setup';
+      final isAuthForm =
+          location == '/login' ||
+          location == '/register' ||
+          location == '/forgot-password';
+      final isSignedIn = ApiClient.instance.currentUser != null;
+
+      if (!isSignedIn && !isPublicRoute) return '/login';
+      if (isSignedIn && isAuthForm) return '/dashboard';
       return null;
     },
     routes: [
-      GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
       GoRoute(path: '/setup', builder: (context, state) => const SetupScreen()),
-      GoRoute(path: '/login', builder: (context, state) => const AuthScreen(mode: AuthScreenMode.login)),
-      GoRoute(path: '/register', builder: (context, state) => const AuthScreen(mode: AuthScreenMode.register)),
-      GoRoute(path: '/forgot-password', builder: (context, state) => const AuthScreen(mode: AuthScreenMode.forgotPassword)),
-      GoRoute(path: '/change-password', builder: (context, state) => const ChangePasswordScreen()),
-      GoRoute(path: '/reset-password', builder: (context, state) => ChangePasswordScreen(email: state.uri.queryParameters['email'], token: state.uri.queryParameters['token'])),
-      GoRoute(path: '/access-error', builder: (context, state) => _AccessErrorScreen(reason: state.uri.queryParameters['reason'])),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) =>
+            const AuthScreen(mode: AuthScreenMode.login),
+      ),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) =>
+            const AuthScreen(mode: AuthScreenMode.register),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (context, state) =>
+            const AuthScreen(mode: AuthScreenMode.forgotPassword),
+      ),
+      GoRoute(
+        path: '/change-password',
+        builder: (context, state) => const ChangePasswordScreen(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (context, state) => ChangePasswordScreen(
+          email: state.uri.queryParameters['email'],
+          token: state.uri.queryParameters['token'],
+        ),
+      ),
+      GoRoute(
+        path: '/access-error',
+        builder: (context, state) =>
+            _AccessErrorScreen(reason: state.uri.queryParameters['reason']),
+      ),
       ShellRoute(
         builder: (context, state, child) => HomeShell(child: child),
         routes: [
-          GoRoute(path: '/dashboard', builder: (context, state) => const DashboardScreen()),
-          GoRoute(path: '/transactions', builder: (context, state) => const TransactionsScreen()),
-          GoRoute(path: '/categories', builder: (context, state) => const CategoriesScreen()),
-          GoRoute(path: '/debts', builder: (context, state) => const DebtsScreen()),
-          GoRoute(path: '/reports', builder: (context, state) => const ReportsScreen()),
-          GoRoute(path: '/savings', builder: (context, state) => const SavingsScreen()),
-          GoRoute(path: '/budgets', builder: (context, state) => const BudgetsScreen()),
-          GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
-          GoRoute(path: '/admin/users', builder: (context, state) => const UserManagementScreen()),
-          GoRoute(path: '/creator/system', builder: (context, state) => const _RolePlaceholderScreen(title: 'Pengaturan sistem', description: 'Konfigurasi aplikasi lokal FinBiz.')),
+          GoRoute(
+            path: '/dashboard',
+            builder: (context, state) => const DashboardScreen(),
+          ),
+          GoRoute(
+            path: '/transactions',
+            builder: (context, state) => const TransactionsScreen(),
+          ),
+          GoRoute(
+            path: '/business-activity',
+            builder: (context, state) => const BusinessActivityScreen(),
+          ),
+          GoRoute(
+            path: '/products',
+            builder: (context, state) => const ProductsScreen(),
+          ),
+          GoRoute(
+            path: '/stock-history',
+            builder: (context, state) => const StockHistoryScreen(),
+          ),
+          GoRoute(
+            path: '/categories',
+            builder: (context, state) => const CategoriesScreen(),
+          ),
+          GoRoute(
+            path: '/debts',
+            builder: (context, state) => const DebtsScreen(),
+          ),
+          GoRoute(
+            path: '/reports',
+            builder: (context, state) => const ReportsScreen(),
+          ),
+          GoRoute(
+            path: '/savings',
+            builder: (context, state) => const SavingsScreen(),
+          ),
+          GoRoute(
+            path: '/budgets',
+            builder: (context, state) => const BudgetsScreen(),
+          ),
+          GoRoute(
+            path: '/settings',
+            builder: (context, state) => const SettingsScreen(),
+          ),
+          GoRoute(
+            path: '/business-profile',
+            builder: (context, state) => const BusinessProfileScreen(),
+          ),
+          GoRoute(
+            path: '/business-category',
+            builder: (context, state) => const BusinessProfileScreen(),
+          ),
+          GoRoute(
+            path: '/admin/users',
+            builder: (context, state) => const UserManagementScreen(),
+          ),
+          GoRoute(
+            path: '/creator/system',
+            builder: (context, state) => const _RolePlaceholderScreen(
+              title: 'Pengaturan sistem',
+              description: 'Konfigurasi aplikasi lokal FinBiz.',
+            ),
+          ),
         ],
       ),
     ],

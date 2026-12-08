@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 class AppColors {
-  static const Color deepNavy = Color(0xFF163A5F);
-  static const Color emerald = Color(0xFF16A36A);
-  static const Color skyBlue = Color(0xFF38A5DB);
+  static const Color deepNavy = Color(0xFF004D40);
+  static const Color emerald = Color(0xFF008F52);
+  static const Color skyBlue = Color(0xFF20C978);
   static const Color background = Color(0xFFF5F7FA);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color textPrimary = Color(0xFF1E293B);

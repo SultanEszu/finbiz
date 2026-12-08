@@ -21,6 +21,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   final _passwordController = TextEditingController();
   final _confirmationController = TextEditingController();
   bool _isLoading = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirmation = true;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -31,8 +34,19 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if ((widget.email != null && widget.token == null) ||
+        (widget.email == null && widget.token != null)) {
+      setState(
+        () => _errorMessage =
+            'Tautan reset tidak valid. Minta tautan reset baru.',
+      );
+      return;
+    }
     final service = ref.read(authServiceProvider);
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
       if (widget.email != null && widget.token != null) {
         await service.resetPassword(
@@ -51,10 +65,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         widget.email != null && widget.token != null ? '/login' : '/dashboard',
       );
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(authErrorMessage(error))));
-      }
+      if (mounted) setState(() => _errorMessage = authErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -85,25 +96,68 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                     const SizedBox(height: 20),
                     TextFormField(
                       controller: _passwordController,
-                      obscureText: true,
-                      decoration: const InputDecoration(
+                      obscureText: _obscurePassword,
+                      decoration: InputDecoration(
                         labelText: 'Kata sandi baru',
+                        suffixIcon: IconButton(
+                          tooltip: _obscurePassword
+                              ? 'Tampilkan kata sandi'
+                              : 'Sembunyikan kata sandi',
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                        ),
                       ),
-                      validator: (value) => value == null || value.length < 8
-                          ? 'Kata sandi minimal 8 karakter.'
-                          : null,
+                      validator: (value) {
+                        final password = value ?? '';
+                        return password.length >= 8 &&
+                                RegExp(r'[A-Z]').hasMatch(password) &&
+                                RegExp(r'[a-z]').hasMatch(password) &&
+                                RegExp(r'[0-9]').hasMatch(password)
+                            ? null
+                            : 'Minimal 8 karakter, huruf besar, huruf kecil, dan angka.';
+                      },
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _confirmationController,
-                      obscureText: true,
-                      decoration: const InputDecoration(
+                      obscureText: _obscureConfirmation,
+                      decoration: InputDecoration(
                         labelText: 'Ulangi kata sandi',
+                        suffixIcon: IconButton(
+                          tooltip: _obscureConfirmation
+                              ? 'Tampilkan kata sandi'
+                              : 'Sembunyikan kata sandi',
+                          onPressed: () => setState(
+                            () => _obscureConfirmation = !_obscureConfirmation,
+                          ),
+                          icon: Icon(
+                            _obscureConfirmation
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                        ),
                       ),
-                      validator: (value) => value != _passwordController.text
+                      validator: (value) =>
+                          value != _passwordController.text ||
+                              (value?.isEmpty ?? true)
                           ? 'Kata sandi belum sama.'
                           : null,
                     ),
+                    if (_errorMessage != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _errorMessage!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     FilledButton(
                       onPressed: _isLoading ? null : _submit,
