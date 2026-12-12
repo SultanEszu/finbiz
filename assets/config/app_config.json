@@ -1,0 +1,6 @@
+{
+  "API_BASE_URL": "http://127.0.0.1:8000",
+  "SUPABASE_URL": "https://tttxusqcdeusfjwoakkr.supabase.co",
+  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_82Bj1QLLEkxBm6LY4aC_dQ_4Pvsh8M1",
+  "SUPABASE_AUTH_REDIRECT_URL": ""
+}
