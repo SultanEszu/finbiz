@@ -281,6 +281,57 @@ class FinanceNotification {
   }
 }
 
+class FinanceImportHistory {
+  const FinanceImportHistory({
+    required this.id,
+    required this.fileName,
+    required this.fileHash,
+    required this.importedAt,
+    required this.importedCount,
+    required this.skippedCount,
+    required this.failedCount,
+    required this.status,
+    this.rowFingerprints = const [],
+  });
+
+  final String id;
+  final String fileName;
+  final String fileHash;
+  final DateTime importedAt;
+  final int importedCount;
+  final int skippedCount;
+  final int failedCount;
+  final String status;
+  final List<String> rowFingerprints;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'file_name': fileName,
+    'file_hash': fileHash,
+    'imported_at': importedAt.toIso8601String(),
+    'imported_count': importedCount,
+    'skipped_count': skippedCount,
+    'failed_count': failedCount,
+    'status': status,
+    'row_fingerprints': rowFingerprints,
+  };
+
+  factory FinanceImportHistory.fromJson(Map<String, dynamic> json) =>
+      FinanceImportHistory(
+        id: json['id'] as String,
+        fileName: json['file_name'] as String? ?? '',
+        fileHash: json['file_hash'] as String? ?? '',
+        importedAt: DateTime.parse(json['imported_at'] as String),
+        importedCount: (json['imported_count'] as num? ?? 0).toInt(),
+        skippedCount: (json['skipped_count'] as num? ?? 0).toInt(),
+        failedCount: (json['failed_count'] as num? ?? 0).toInt(),
+        status: json['status'] as String? ?? 'unknown',
+        rowFingerprints: (json['row_fingerprints'] as List<dynamic>? ?? const [])
+            .whereType<String>()
+            .toList(),
+      );
+}
+
 class SavingsTarget {
   const SavingsTarget({
     required this.id,

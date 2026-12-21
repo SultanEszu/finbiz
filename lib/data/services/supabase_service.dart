@@ -275,6 +275,28 @@ class SupabaseService {
     });
   }
 
+  Future<void> importFinBizWorkspace({
+    required BusinessProfile profile,
+    required List<BusinessProduct> products,
+    required List<StockMovement> stockMovements,
+    required Map<String, dynamic> finance,
+  }) async {
+    _requireUser();
+    await _databaseCall<void>(() async {
+      await client.rpc(
+        'import_finbiz_workspace',
+        params: {
+          'p_business_profile': profile.toJson(),
+          'p_products': products.map((product) => product.toJson()).toList(),
+          'p_stock_movements': stockMovements
+              .map((movement) => movement.toJson())
+              .toList(),
+          'p_finance': finance,
+        },
+      );
+    });
+  }
+
   Future<T> _databaseCall<T>(Future<T> Function() request) async {
     try {
       return await request();

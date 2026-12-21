@@ -46,6 +46,7 @@ class ApiClient {
   final List<Map<String, dynamic>> _budgets = [];
   final List<Map<String, dynamic>> _notifications = [];
   final List<Map<String, dynamic>> _savings = [];
+  final List<Map<String, dynamic>> _importHistory = [];
   final List<Map<String, dynamic>> _products = [];
   final List<Map<String, dynamic>> _stockMovements = [];
   List<Map<String, dynamic>> _accounts = [];
@@ -55,11 +56,32 @@ class ApiClient {
   bool _initialized = false;
   bool _prototypeTestMode = false;
   bool _externalSession = false;
+  int _externalSyncSuspension = 0;
   int _lastIdTimestamp = 0;
 
   String get baseUrl => '';
   AppUser? get currentUser => _currentUser;
   bool get isPrototypeTestMode => _prototypeTestMode;
+  bool get externalSyncSuspended => _externalSyncSuspension > 0;
+
+  Future<T> runWithExternalSyncSuspended<T>(
+    Future<T> Function() action,
+  ) async {
+    _externalSyncSuspension++;
+    try {
+      return await action();
+    } finally {
+      _externalSyncSuspension--;
+    }
+  }
+
+  Future<void> stageBusinessProfile(BusinessProfile profile) async {
+    if (_externalSession) {
+      await updateExternalProfile(profile.toJson());
+    } else {
+      await patch('/business-profile', body: profile.toJson());
+    }
+  }
 
   Stream<AppUser?> get authStateChanges => Stream.multi((controller) {
     controller.add(_currentUser);
@@ -127,6 +149,7 @@ class ApiClient {
     _replaceList(_budgets, data['budgets']);
     _replaceList(_notifications, data['notifications']);
     _replaceList(_savings, data['savings']);
+    _replaceList(_importHistory, data['import_history']);
     _replaceList(_products, data['products']);
     _replaceList(_stockMovements, data['stock_movements']);
   }
@@ -138,6 +161,7 @@ class ApiClient {
     _budgets.clear();
     _notifications.clear();
     _savings.clear();
+    _importHistory.clear();
     _products.clear();
     _stockMovements.clear();
   }
@@ -317,6 +341,7 @@ class ApiClient {
         'budgets': List<Map<String, dynamic>>.from(_budgets),
         'notifications': List<Map<String, dynamic>>.from(_notifications),
         'savings': List<Map<String, dynamic>>.from(_savings),
+        'import_history': List<Map<String, dynamic>>.from(_importHistory),
         'products': List<Map<String, dynamic>>.from(_products),
         'stock_movements': List<Map<String, dynamic>>.from(_stockMovements),
         'is_prototype_test_mode': _prototypeTestMode,
@@ -356,8 +381,15 @@ class ApiClient {
     if (path == '/auth/change-password') return _changePassword(payload);
     if (path == '/category-templates') return _applyCategoryTemplates(payload);
     if (path == '/products') return _addProduct(payload);
+    if (path == '/import-history') return _addImportHistory(payload);
     if (path == '/business-operations') {
       return _recordBusinessOperation(payload);
+    }
+    final contributionMatch = RegExp(
+      r'^/savings/([^/]+)/contributions$',
+    ).firstMatch(path);
+    if (contributionMatch != null) {
+      return _contributeSavings(contributionMatch.group(1)!, payload);
     }
     if (path == '/auth/logout') {
       await clearSession();
@@ -662,6 +694,54 @@ class ApiClient {
       }
       if (added > 0) await _persistFinance();
       return {'added': added};
+    });
+  }
+
+  Future<Map<String, dynamic>> _addImportHistory(
+    Map<String, dynamic> body,
+  ) async {
+    final fileName = (body['file_name'] as String? ?? '').trim();
+    final fileHash = (body['file_hash'] as String? ?? '').trim();
+    if (fileName.isEmpty || fileHash.isEmpty) {
+      throw const ApiException(422, 'Informasi riwayat import tidak valid.');
+    }
+    return _serialized(() async {
+      final record = _tagTestData({
+        'id': _id('import'),
+        ...body,
+        'imported_at': DateTime.now().toIso8601String(),
+      });
+      _importHistory.insert(0, record);
+      await _persistFinance();
+      return {'record': record};
+    });
+  }
+
+  Future<Map<String, dynamic>> _contributeSavings(
+    String savingId,
+    Map<String, dynamic> body,
+  ) async {
+    final amount = (body['amount'] as num?)?.toDouble();
+    if (amount == null || !amount.isFinite || amount <= 0) {
+      throw const ApiException(422, 'Jumlah setoran tidak valid.');
+    }
+    return _serialized(() async {
+      final index = _savings.indexWhere((row) => row['id'] == savingId);
+      if (index < 0) {
+        throw const ApiException(404, 'Target tabungan tidak ditemukan.');
+      }
+      final target = _savings[index];
+      final current = (target['current_amount'] as num? ?? 0).toDouble();
+      final targetAmount = (target['target_amount'] as num).toDouble();
+      if (current + amount > targetAmount) {
+        throw const ApiException(422, 'Jumlah setoran melebihi target.');
+      }
+      _savings[index] = _tagTestData({
+        ...target,
+        'current_amount': current + amount,
+      });
+      await _persistFinance();
+      return {'message': 'Setoran berhasil disimpan.'};
     });
   }
 
@@ -1546,6 +1626,7 @@ class ApiClient {
     _replaceList(_budgets, snapshot['budgets']);
     _replaceList(_notifications, snapshot['notifications']);
     _replaceList(_savings, snapshot['savings']);
+    _replaceList(_importHistory, snapshot['import_history']);
     await _persistFinance(markExternalPending: false);
     return false;
   }
@@ -1594,6 +1675,7 @@ class ApiClient {
     'budgets': List<Map<String, dynamic>>.from(_budgets),
     'notifications': List<Map<String, dynamic>>.from(_notifications),
     'savings': List<Map<String, dynamic>>.from(_savings),
+    'import_history': List<Map<String, dynamic>>.from(_importHistory),
   };
 
   List<BusinessProduct> get externalProducts =>
@@ -1655,6 +1737,7 @@ class ApiClient {
         'budgets': _budgets,
         'notifications': _notifications,
         'savings': _savings,
+        'import_history': _importHistory,
         'products': _products,
         'stock_movements': _stockMovements,
       }),
@@ -1738,6 +1821,7 @@ class ApiClient {
       _replaceList(_budgets, data['budgets']);
       _replaceList(_notifications, data['notifications']);
       _replaceList(_savings, data['savings']);
+      _replaceList(_importHistory, data['import_history']);
       if (data.containsKey('products')) {
         _replaceList(_products, data['products']);
       }

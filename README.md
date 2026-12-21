@@ -53,5 +53,22 @@ otomatis dipindahkan ke Supabase; buat akun Supabase untuk mengaktifkan mode clo
 - Laporan mendukung periode harian, mingguan, bulanan, tahunan, dan rentang tanggal; tersedia ekspor CSV yang dapat dibuka di Excel serta PDF.
 - Mode simulasi `TEST_FINBIZ` tersedia pada mode lokal dan dinonaktifkan saat Supabase aktif.
 
+## Impor data Excel
+
+Buka **Pengaturan → Impor data Excel**, unduh template `.xlsx`, lalu isi sheet
+yang diperlukan tanpa mengubah nama sheet atau header. Template mencakup profil
+usaha, kategori, produk, resep, aktivitas usaha, transaksi manual, utang/piutang,
+target dan setoran tabungan, serta anggaran. Setelah memilih file, periksa
+preview dan pesan validasi sebelum menekan **Impor data valid**. Baris dengan
+isi yang sudah pernah diimpor dilewati; histori impor tersimpan bersama data
+keuangan FinBiz. Masukkan angka sebagai nilai numerik Excel, tanggal sebagai
+`YYYY-MM-DD`, dan nilai boolean sebagai `TRUE` atau `FALSE`.
+
+Saat menggunakan Supabase, jalankan ulang
+[supabase/schema.sql](./supabase/schema.sql) melalui SQL Editor agar fungsi
+`import_finbiz_workspace` tersedia. Fungsi tersebut menyimpan profil, inventaris,
+dan data keuangan sebagai satu transaksi cloud. Jangan menaruh kunci
+`service_role` di aplikasi.
+
 Laravel backend pada folder `backend/` adalah jalur integrasi terpisah dan tidak
 diperlukan untuk koneksi Supabase Flutter.

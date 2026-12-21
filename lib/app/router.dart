@@ -13,6 +13,7 @@ import 'package:finbiz/features/home/home_shell.dart';
 import 'package:finbiz/features/reports/reports_screen.dart';
 import 'package:finbiz/features/savings/savings_screen.dart';
 import 'package:finbiz/features/settings/settings_screen.dart';
+import 'package:finbiz/features/settings/excel_import_screen.dart';
 import 'package:finbiz/features/settings/business_profile_screen.dart';
 import 'package:finbiz/features/transactions/transactions_screen.dart';
 import 'package:finbiz/features/transactions/business_activity_screen.dart';
@@ -148,6 +149,10 @@ GoRouter createAppRouter() {
           GoRoute(
             path: '/settings',
             builder: (context, state) => const SettingsScreen(),
+          ),
+          GoRoute(
+            path: '/excel-import',
+            builder: (context, state) => const ExcelImportScreen(),
           ),
           GoRoute(
             path: '/business-profile',

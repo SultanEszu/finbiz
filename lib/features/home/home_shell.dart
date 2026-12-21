@@ -114,6 +114,7 @@ class HomeShell extends ConsumerWidget {
     if (location.startsWith('/debts') ||
         location.startsWith('/budgets') ||
         location.startsWith('/savings') ||
+        location.startsWith('/excel-import') ||
         location.startsWith('/admin/') ||
         location.startsWith('/creator/')) {
       return 5;

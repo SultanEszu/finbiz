@@ -47,6 +47,7 @@ dependencies:
 
   material_ui: any
   supabase_flutter: ^2.18.4
+  excel_plus: 2.29.4
 dev_dependencies:
   flutter_test:
     sdk: flutter

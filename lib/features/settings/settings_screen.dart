@@ -219,6 +219,12 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.restore_outlined,
             onTap: () => _restoreData(context, ref),
           ),
+          _SettingTile(
+            title: 'Impor data Excel',
+            subtitle: 'Unduh template, validasi, dan impor workbook .xlsx',
+            icon: Icons.table_view_outlined,
+            onTap: () => context.push('/excel-import'),
+          ),
           const SizedBox(height: 8),
           Card(
             child: ListTile(

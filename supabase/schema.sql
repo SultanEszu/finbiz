@@ -146,3 +146,64 @@ on conflict (user_id) do nothing;
 grant select, update on public.finbiz_profiles to authenticated;
 grant select, insert, update, delete on public.finbiz_inventory to authenticated;
 grant select, insert, update, delete on public.finbiz_finance to authenticated;
+
+create or replace function public.import_finbiz_workspace(
+  p_business_profile jsonb,
+  p_products jsonb,
+  p_stock_movements jsonb,
+  p_finance jsonb
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  importing_user_id uuid := auth.uid();
+begin
+  if importing_user_id is null then
+    raise exception 'Authentication is required for importing FinBiz data'
+      using errcode = '28000';
+  end if;
+  if jsonb_typeof(p_business_profile) <> 'object'
+    or jsonb_typeof(p_products) <> 'array'
+    or jsonb_typeof(p_stock_movements) <> 'array'
+    or jsonb_typeof(p_finance) <> 'object' then
+    raise exception 'The imported FinBiz workspace has an invalid shape'
+      using errcode = '22023';
+  end if;
+
+  update public.finbiz_profiles
+  set business_profile = p_business_profile
+  where id = importing_user_id;
+  if not found then
+    raise exception 'FinBiz profile is not provisioned'
+      using errcode = 'P0002';
+  end if;
+
+  update public.finbiz_inventory
+  set products = p_products,
+      stock_movements = p_stock_movements,
+      updated_at = now()
+  where user_id = importing_user_id;
+  if not found then
+    raise exception 'FinBiz inventory is not provisioned'
+      using errcode = 'P0002';
+  end if;
+
+  update public.finbiz_finance
+  set data = p_finance,
+      initialized = true,
+      updated_at = now()
+  where user_id = importing_user_id;
+  if not found then
+    raise exception 'FinBiz finance data is not provisioned'
+      using errcode = 'P0002';
+  end if;
+end;
+$$;
+
+revoke all on function public.import_finbiz_workspace(jsonb, jsonb, jsonb, jsonb)
+  from public, anon;
+grant execute on function public.import_finbiz_workspace(jsonb, jsonb, jsonb, jsonb)
+  to authenticated;
