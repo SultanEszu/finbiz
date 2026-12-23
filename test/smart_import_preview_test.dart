@@ -1,8 +1,52 @@
+import 'dart:typed_data';
+
+import 'package:excel_plus/excel_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:finbiz/data/services/excel_import_service.dart';
 
 void main() {
   const service = _PreviewTestService();
+
+  group('ExcelImportService parsing', () {
+    test('generated template parses with all required sheets', () {
+      final workbook = ExcelImportService().parse(
+        ExcelImportService().createTemplateBytes(),
+      );
+
+      expect(workbook.fileErrors, isEmpty);
+      expect(workbook.rows.keys, containsAll(finBizImportHeaders.keys));
+      expect(workbook.totalRows, 0);
+    });
+
+    test('reads rows filled into a generated template', () {
+      final service = ExcelImportService();
+      final source = Excel.decodeBytes(service.createTemplateBytes());
+      source['Kategori'].appendRow([
+        TextCellValue('Operasional'),
+        TextCellValue('Pengeluaran'),
+      ]);
+      final bytes = source.save();
+      expect(bytes, isNotNull);
+
+      final workbook = service.parse(Uint8List.fromList(bytes!));
+
+      expect(workbook.fileErrors, isEmpty);
+      expect(workbook.rowsFor('Kategori'), hasLength(1));
+      expect(
+        workbook.rowsFor('Kategori').single.values,
+        {'nama_kategori': 'Operasional', 'jenis': 'Pengeluaran'},
+      );
+    });
+
+    test('invalid xlsx bytes return a readable file error', () {
+      final workbook = ExcelImportService().parse(
+        Uint8List.fromList('not an xlsx workbook'.codeUnits),
+      );
+
+      expect(workbook.fileErrors, isNotEmpty);
+      expect(workbook.fileErrors.first, contains('.xlsx yang valid'));
+    });
+  });
 
   group('SmartImportPreview', () {
     test('counts total, repair, match, review, and fatal rows', () {

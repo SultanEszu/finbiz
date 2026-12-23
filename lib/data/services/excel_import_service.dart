@@ -332,7 +332,17 @@ class ExcelImportService {
       );
     }
 
-    final workbook = Excel.decodeBytes(bytes);
+    final Excel workbook;
+    try {
+      workbook = Excel.decodeBytes(bytes);
+    } on ExcelException catch (error) {
+      return ExcelImportWorkbook(
+        rows: const {},
+        fileErrors: [
+          'Berkas bukan workbook .xlsx yang valid: ${error.message}',
+        ],
+      );
+    }
     final parsed = <String, List<ExcelImportRow>>{};
     final fileErrors = <String>[];
     final sheetNames = workbook.tables.keys.toSet();

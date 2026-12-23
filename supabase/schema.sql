@@ -207,3 +207,5 @@ revoke all on function public.import_finbiz_workspace(jsonb, jsonb, jsonb, jsonb
   from public, anon;
 grant execute on function public.import_finbiz_workspace(jsonb, jsonb, jsonb, jsonb)
   to authenticated;
+
+notify pgrst, 'reload schema';

@@ -382,12 +382,20 @@ class _ExcelImportScreenState extends ConsumerState<ExcelImportScreen> {
       );
       if (result == null) return;
       final file = result.files.single;
+      setState(() {
+        _busy = true;
+        _workbook = null;
+        _fileName = null;
+        _fileHash = null;
+        _preparation = null;
+        _preview = null;
+        _reviewConfirmed = false;
+      });
       final bytes = file.bytes;
       if (bytes == null || bytes.isEmpty) {
         throw StateError('File tidak dapat dibaca dari perangkat.');
       }
 
-      setState(() => _busy = true);
       final profile = await ref.read(currentProfileProvider.future);
       if (profile == null) throw StateError('Profil usaha belum tersedia.');
       final parsed = _service.parse(Uint8List.fromList(bytes));

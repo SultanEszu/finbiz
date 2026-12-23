@@ -301,9 +301,15 @@ class SupabaseService {
     try {
       return await request();
     } on PostgrestException catch (error) {
+      final message =
+          error.code == 'PGRST202' &&
+              error.message.contains('import_finbiz_workspace')
+          ? 'Fungsi impor workbook belum tersedia di Supabase. Jalankan ulang '
+                'supabase/schema.sql di SQL Editor, lalu coba impor kembali.'
+          : error.message;
       final exception = ApiException(
         error.code == '42501' ? 403 : 500,
-        error.message,
+        message,
       );
       markSyncFailed(exception);
       throw exception;

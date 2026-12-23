@@ -66,9 +66,9 @@ keuangan FinBiz. Masukkan angka sebagai nilai numerik Excel, tanggal sebagai
 
 Saat menggunakan Supabase, jalankan ulang
 [supabase/schema.sql](./supabase/schema.sql) melalui SQL Editor agar fungsi
-`import_finbiz_workspace` tersedia. Fungsi tersebut menyimpan profil, inventaris,
-dan data keuangan sebagai satu transaksi cloud. Jangan menaruh kunci
-`service_role` di aplikasi.
+`import_finbiz_workspace` tersedia dan cache skema PostgREST dimuat ulang.
+Fungsi tersebut menyimpan profil, inventaris, dan data keuangan sebagai satu
+transaksi cloud. Jangan menaruh kunci `service_role` di aplikasi.
 
 Laravel backend pada folder `backend/` adalah jalur integrasi terpisah dan tidak
 diperlukan untuk koneksi Supabase Flutter.

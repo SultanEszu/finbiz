@@ -1,4 +1,4 @@
-package com.example.finbiz
+package com.finbiz.app
 
 import io.flutter.embedding.android.FlutterActivity
 
